@@ -30,11 +30,12 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Generate Android project files if missing
-        run: |
-          if [ ! -d "android" ]; then
-            flutter create --platforms=android --org=com.whispersense .
-          fi
+      -    - name: Generate Android project files if missing
+     run: |mkdir -p assets/images
+       if [ ! -d "android" ]; then
+         flutter create --platforms=android --org=com.whispersense .
+         rm -f test/widget_test.dart
+       fi
 
       - name: Install dependencies
         run: flutter pub get
