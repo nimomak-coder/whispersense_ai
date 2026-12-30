@@ -1,0 +1,55 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      backend_url:
+        description: 'Cloud backend URL (optional, defaults to localhost demo)'
+        required: false
+        default: 'https://your-cloud-run-url'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Generate Android project files if missing
+        run: |
+          if [ ! -d "android" ]; then
+            flutter create --platforms=android --org=com.whispersense .
+          fi
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run Flutter unit tests
+        run: flutter test
+
+      - name: Build Debug APK
+        run: |
+          BACKEND_URL="${{ github.event.inputs.backend_url || 'https://your-cloud-run-url' }}"
+          flutter build apk --debug --dart-define=BACKEND_BASE_URL="$BACKEND_URL"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: whispersense-ai-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 14
